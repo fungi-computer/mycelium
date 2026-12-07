@@ -1,5 +1,23 @@
 # @fungi.computer/mycelium
 
+## 0.6.0
+
+### Minor Changes
+
+- Changes since 0.5.18:
+
+  - fix(repository): attach only a closed projection where a failure can carry a
+    credential
+  - fix(repository): count Effect.try catches and bare mapper calls, keep
+    secrets out of causes
+  - feat(repository): count errors rebuilt without their cause
+
+### Patch Changes
+
+- Updated dependencies
+  - @fungi.computer/puffball@0.22.2
+  - @fungi.computer/forage@0.8.2
+
 ## 0.5.18
 
 ### Patch Changes

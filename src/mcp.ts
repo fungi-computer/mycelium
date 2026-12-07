@@ -172,8 +172,8 @@ export function createMcp(
             return parsed.value;
           }),
         };
-      } catch {
-        throw new Error("MCP catalog is unavailable");
+      } catch (cause) {
+        throw new Error("MCP catalog is unavailable", { cause });
       }
     });
     server.server.setRequestHandler("tools/call", async (request, context) => {
@@ -251,8 +251,8 @@ export function createMcp(
           callOptions,
         );
         return { content: result.content, isError: result.isError };
-      } catch {
-        throw new Error("MCP tool call failed");
+      } catch (cause) {
+        throw new Error("MCP tool call failed", { cause });
       }
     });
     const metadata: McpSessionMetadata = {
