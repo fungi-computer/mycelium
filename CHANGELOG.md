@@ -1,5 +1,12 @@
 # @fungi.computer/mycelium
 
+## 0.6.5
+
+### Patch Changes
+
+- @fungi.computer/puffball@0.22.5
+  - @fungi.computer/forage@0.8.5
+
 ## 0.6.4
 
 ### Patch Changes
