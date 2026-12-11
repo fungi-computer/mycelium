@@ -4,6 +4,7 @@ import * as Stream from "effect/Stream";
 import { expect, it } from "vitest";
 import { z } from "zod";
 import {
+  executionAlias,
   Mycelium,
   MyceliumDefinitionError,
   type GateDecision,
@@ -280,4 +281,11 @@ it("compiles dotted operation keys as nested guest paths and refuses a key that 
         sandbox: directSandbox(() => Promise.resolve(null)),
       }),
     ).rejects.toBeInstanceOf(MyceliumDefinitionError);
+});
+
+it("gives a module whose display name is not an identifier a safe execute binding", () => {
+  expect(executionAlias("Journey_1_ab")).toBe("Journey_1_ab");
+  expect(executionAlias("My Computer")).toBe("My_Computer");
+  expect(executionAlias("build-box")).toBe("build_box");
+  expect(executionAlias("2fast")).toBe("module_2fast");
 });

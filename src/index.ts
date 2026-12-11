@@ -78,6 +78,7 @@ export {
   SandboxFailureEventSchema,
   type SandboxFailureEvent,
 } from "./sandbox-failure-event.js";
+export { executionAlias } from "./compiler.js";
 export type { ExecutionOptions } from "./execute-tool.js";
 export {
   GrantSchema,

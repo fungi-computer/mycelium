@@ -1,5 +1,13 @@
 # @fungi.computer/mycelium
 
+## 0.6.6
+
+### Patch Changes
+
+- Changes since 0.6.5:
+
+  - fix(journey): address a Computer in execute by its sandbox binding
+
 ## 0.6.5
 
 ### Patch Changes

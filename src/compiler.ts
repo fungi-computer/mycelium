@@ -87,7 +87,14 @@ function namespaceName(name: string): string {
   return /^[A-Za-z]/.test(sanitized) ? sanitized : `module_${sanitized}`;
 }
 
-function executionAlias(name: string): string {
+/**
+ * The identifier a module's display name takes in execute code, such as a
+ * Computer named "My Computer" becoming `My_Computer`: characters outside
+ * letters, digits and `_` become `_`, and a name that cannot begin an
+ * identifier gains a `module_` prefix. A second module with the same
+ * identifier gains a `_2`, `_3` suffix at acquisition.
+ */
+export function executionAlias(name: string): string {
   const segment = namespaceName(name);
   return sandboxTransportAliasSchema.safeParse(segment).success
     ? segment

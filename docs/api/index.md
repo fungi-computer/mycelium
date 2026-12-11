@@ -978,6 +978,30 @@ Shared structural grammar for durable operator facts and client inspection.
 
 ## Functions
 
+### executionAlias()
+
+```ts
+function executionAlias(name): string;
+```
+
+The identifier a module's display name takes in execute code, such as a Computer
+named "My Computer" becoming `My_Computer`: characters outside letters, digits
+and `_` become `_`, and a name that cannot begin an identifier gains a `module_`
+prefix. A second module with the same identifier gains a `_2`, `_3` suffix at
+acquisition.
+
+#### Parameters
+
+| Parameter | Type     |
+| --------- | -------- |
+| `name`    | `string` |
+
+#### Returns
+
+`string`
+
+---
+
 ### normalizeSandboxAdmissionPolicy()
 
 ```ts
