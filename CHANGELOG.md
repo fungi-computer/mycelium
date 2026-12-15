@@ -1,5 +1,13 @@
 # @fungi.computer/mycelium
 
+## 0.6.11
+
+### Patch Changes
+
+- Updated dependencies
+  - @fungi.computer/puffball@0.24.0
+  - @fungi.computer/forage@0.8.10
+
 ## 0.6.10
 
 ### Patch Changes
