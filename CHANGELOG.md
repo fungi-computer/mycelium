@@ -1,5 +1,12 @@
 # @fungi.computer/mycelium
 
+## 0.6.19
+
+### Patch Changes
+
+- Updated dependencies
+  - @fungi.computer/mule@0.4.9
+
 ## 0.6.18
 
 ### Patch Changes
