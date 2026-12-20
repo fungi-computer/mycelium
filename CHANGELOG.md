@@ -1,5 +1,16 @@
 # @fungi.computer/mycelium
 
+## 0.6.30
+
+### Patch Changes
+
+- Republish current source after an earlier publication advanced npm beyond the
+  source version.
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/forage@0.8.25
+  - @fungi.computer/puffball@0.26.10
+
 ## 0.6.28
 
 ### Patch Changes
