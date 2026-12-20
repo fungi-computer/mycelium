@@ -1,5 +1,23 @@
 # @fungi.computer/mycelium
 
+## 0.6.27
+
+### Patch Changes
+
+- Changes since 0.6.26:
+
+  - fix(tooling): split reads packed tarballs and pack cache tracks prepack
+  - fix(tooling): pack each package once for every stranger proof
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/cairn@0.1.2
+  - @fungi.computer/forage@0.8.22
+  - @fungi.computer/mule@0.4.11
+  - @fungi.computer/puffball@0.26.7
+
 ## 0.6.26
 
 ### Patch Changes

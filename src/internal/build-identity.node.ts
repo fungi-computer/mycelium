@@ -21,9 +21,8 @@ import { URL } from "node:url";
 // ordinary test time, and the build output no longer depends on which
 // commit produced it. A source checkout without a reachable Git repository
 // (or a packed/registry install, which carries no `.git` at all) answers
-// `null`; `pnpm pack` stamps its own copy of this file with a literal
-// identity instead (package.json's `pack` script, scripts/stamp-build.mjs),
-// since a packed copy can't shell out to Git once installed.
+// `null`. The cached `pack` task output must not depend on the commit either,
+// so a packed copy answers `null` as well.
 let cached: string | null | undefined;
 
 export function sandboxBuildSha(): string | null {
