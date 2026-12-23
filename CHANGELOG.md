@@ -1,5 +1,17 @@
 # @fungi.computer/mycelium
 
+## 0.6.33
+
+### Patch Changes
+
+- Changes since 0.6.32:
+
+  - fix(hub): bind native proof inspectors atomically
+
+- Updated dependencies
+  - @fungi.computer/puffball@0.26.13
+  - @fungi.computer/forage@0.8.28
+
 ## 0.6.32
 
 ### Patch Changes

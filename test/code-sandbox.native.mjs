@@ -56,6 +56,8 @@ try {
     `${repository}node_modules/.bin/wrangler`,
     [
       "dev",
+      "--inspector-port",
+      "0",
       "--config",
       `${work}/wrangler.json`,
       "--local",
