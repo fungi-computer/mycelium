@@ -1,5 +1,19 @@
 # @fungi.computer/mycelium
 
+## 0.6.35
+
+### Patch Changes
+
+- Changes since 0.6.34:
+
+  - fix(agent): retain host provenance across durable work
+
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/mule@0.4.14
+  - @fungi.computer/puffball@0.26.14
+  - @fungi.computer/forage@0.8.29
+
 ## 0.6.34
 
 ### Patch Changes

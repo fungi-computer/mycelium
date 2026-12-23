@@ -7,8 +7,8 @@ export type CapabilitySession = Readonly<{
   sessionId: string;
   /** Host's stored command identity; stable across run recovery. */
   commandId?: string;
-  /** Opaque host metadata from that stored command, never a model argument. */
-  meta?: typeof Schema.Json.Type;
+  /** Opaque host work metadata, reread by the host after steering; never a model argument. */
+  meta?: typeof Schema.Json.Type | undefined;
 }>;
 
 /** Context supplied while acquiring one current capability projection. */

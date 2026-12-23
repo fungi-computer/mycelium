@@ -1,6 +1,6 @@
 {
   "name": "@fungi.computer/mycelium",
-  "version": "0.6.34",
+  "version": "0.6.35",
   "author": "Levi <levi@technomancy.dev>",
   "description": "Effect-native scoped capability lifecycle with a Zod-authored execute door",
   "type": "module",
@@ -93,9 +93,9 @@
   },
   "dependencies": {
     "@fungi.computer/cairn": "0.1.2",
-    "@fungi.computer/forage": "0.8.28",
-    "@fungi.computer/mule": "0.4.13",
-    "@fungi.computer/puffball": "0.26.13",
+    "@fungi.computer/forage": "0.8.29",
+    "@fungi.computer/mule": "0.4.14",
+    "@fungi.computer/puffball": "0.26.14",
     "effect": "4.0.2",
     "zod": "4.4.3",
     "acorn": "8.18.0",
