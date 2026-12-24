@@ -1,3 +1,4 @@
+import { hangLimits } from "../../../tooling/repository/scripts/test-limits.mjs";
 import { cloudflareTest } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vitest/config";
 import { fileURLToPath } from "node:url";
@@ -13,5 +14,8 @@ export default defineConfig({
       },
     }),
   ],
-  test: { include: ["test/codemode-workers.proof.mjs"] },
+  test: {
+    ...hangLimits,
+    include: ["test/codemode-workers.proof.mjs"],
+  },
 });

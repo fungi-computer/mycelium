@@ -23,7 +23,7 @@ it("folds four MiB with split UTF-8 in less than one CPU second", () => {
   // CPU time excludes contention waits on shared builders. The byte loop uses
   // several CPU seconds here; ordinary chunk decoding has ample headroom.
   expect((cpu.user + cpu.system) / 1000).toBeLessThan(1000);
-}, 15_000);
+});
 
 it.each(["stdout", "stderr"] as const)(
   "keeps a split %s scalar independent of the other stream and clips complete text",
