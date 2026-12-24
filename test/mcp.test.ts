@@ -174,6 +174,41 @@ it("refuses unauthenticated requests before acquiring any catalog", async () => 
   }
 });
 
+it("marks a cut result as an error, so a caller never parses part of a value", async () => {
+  const mcp = createMcp({
+    authenticate: () =>
+      Promise.resolve({
+        kind: "admitted",
+        principal: { actor: { kind: "team-key", keyId: "key:one" } },
+      }),
+    catalog: createMcpCatalog({
+      load: () =>
+        Promise.resolve({ instructions: "", sources: [], grants: {} }),
+      sandbox: directSandbox(() => Promise.resolve("x".repeat(300 * 1024))),
+    }),
+  });
+  const client = new Client({ name: "Own server", version: "1" });
+  try {
+    await client.connect(
+      new StreamableHTTPClientTransport(new URL("https://mcp.test/mcp"), {
+        fetch: (input, init) => mcp.handleRequest(new Request(input, init)),
+      }),
+    );
+    const result = await client.callTool({
+      name: "execute",
+      arguments: { code: "return large" },
+    });
+    const cutText: unknown = expect.stringMatching(
+      /^"xxxx[^]*\[cut here: [^]*The program finished and its calls took effect/u,
+    );
+    expect(result.isError).toBe(true);
+    expect(result.content).toMatchObject([{ type: "text", text: cutText }]);
+  } finally {
+    await client.close();
+    await mcp.close();
+  }
+});
+
 it("serves a principal-scoped source catalog without forcing an outer write approval", async () => {
   const written: string[] = [];
   const principals: string[] = [];

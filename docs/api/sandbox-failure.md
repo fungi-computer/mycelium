@@ -798,28 +798,24 @@ A JSON result exceeded Mycelium's output budget.
 ##### Constructor
 
 ```ts
-new ResultTooLarge(args): ResultTooLarge;
+new ResultTooLarge(__namedParameters): ResultTooLarge;
 ```
 
 ###### Parameters
 
-| Parameter   | Type                                      |
-| ----------- | ----------------------------------------- |
-| `args`      | \{ `ref?`: `string`; `size`: `number`; \} |
-| `args.ref?` | `string`                                  |
-| `args.size` | `number`                                  |
+| Parameter           | Type                                                             |
+| ------------------- | ---------------------------------------------------------------- |
+| `__namedParameters` | [`SandboxFailureReference`](#sandboxfailurereference) & `object` |
 
 ###### Returns
 
 [`ResultTooLarge`](#resulttoolarge)
 
-###### Inherited from
+###### Overrides
 
 ```ts
 Data.TaggedError("ResultTooLarge")<
-  SandboxFailureReference & {
-    readonly size: number;
-  }
+  SandboxFailureReference & { readonly size: number }
 >.constructor
 ```
 
@@ -848,6 +844,24 @@ readonly size: number;
 ```ts
 Data.TaggedError("ResultTooLarge").size;
 ```
+
+#### Accessors
+
+##### head
+
+###### Get Signature
+
+```ts
+get head(): string | undefined;
+```
+
+Its first part, when Mycelium itself measured it. Only the Agent that ran the
+code may see it, so logs, failure events and the wire, which copy an error's own
+fields, never carry it.
+
+###### Returns
+
+`string` \| `undefined`
 
 ---
 

@@ -1,3 +1,4 @@
+import { inspect } from "node:util";
 import type { ToolCall } from "@fungi.computer/mule/effect";
 import * as Effect from "effect/Effect";
 import * as Logger from "effect/Logger";
@@ -390,6 +391,49 @@ it("never turns a value the guest returns into an image", async () => {
   );
 });
 
+it("shows the start of a too large result to the Agent only, never to logs or failure events", async () => {
+  const events: SandboxFailureEvent[] = [];
+  const logged: unknown[] = [];
+  const chunks = await Effect.runPromise(
+    Effect.scoped(
+      Effect.gen(function* () {
+        const runtime = yield* make({
+          sandbox: {
+            execute: () =>
+              Effect.succeed(`private result marker ${"x".repeat(300_000)}`),
+          },
+          onSandboxFailure: (event) =>
+            Effect.sync(() => {
+              events.push(event);
+            }),
+        });
+        const lease = yield* runtime.acquire();
+        const prepared = yield* lease.executeTool.prepare({
+          type: "toolCall",
+          id: "too-large",
+          name: "execute",
+          arguments: { code: "return text" },
+        });
+        return yield* Stream.runCollect(prepared.execute());
+      }),
+    ).pipe(
+      Effect.provide(
+        Logger.layer([
+          Logger.make((entry) => {
+            logged.push(entry.message);
+          }),
+        ]),
+      ),
+    ),
+  );
+  expect(JSON.stringify(chunks)).toContain("private result marker");
+  expect(events).toMatchObject([{ tag: "ResultTooLarge" }]);
+  expect(events[0]?.fields.size).toBeGreaterThan(300_000);
+  expect(JSON.stringify(events)).not.toContain("marker");
+  expect(JSON.stringify(logged)).toContain("ResultTooLarge");
+  expect(inspect(logged, { depth: null })).not.toContain("marker");
+});
+
 it("keeps collected images on the oversized-result path", async () => {
   const result = await runWithPics(async (view) => {
     await view("/a.png");
@@ -400,6 +444,7 @@ it("keeps collected images on the oversized-result path", async () => {
   if (!Result.isSuccess(result)) return;
   const [part] = result.success;
   expect(part?.result.isError).toBe(true);
+  expect(JSON.stringify(part?.result.content[0])).toContain("[cut here:");
   expect(part?.result.content.slice(1)).toEqual([
     { type: "image", data: pixel.data, mimeType: "image/png" },
   ]);

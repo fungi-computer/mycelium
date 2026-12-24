@@ -51,6 +51,8 @@ const executionOptionsSchema = z.lazy(() =>
     .optional(),
 );
 const maximumSerializedJsonBytes = 256 * 1024;
+/** Characters of a too large result that are still shown. */
+const shownHeadCharacters = 64 * 1024;
 const utf8 = new TextEncoder();
 
 export type ExecutionPolicy = SandboxAdmissionPolicy &
@@ -153,7 +155,11 @@ function serializeSandboxValue(value: SandboxValue): SerializedSandboxValue {
   const text = JSON.stringify(sandboxJsonValue(value));
   const size = utf8.encode(text).byteLength;
   if (size > maximumSerializedJsonBytes) {
-    throw new ResultTooLarge({ size });
+    // A cut between the halves of one character would leave invalid text.
+    const head = text
+      .slice(0, shownHeadCharacters)
+      .replace(/[\uD800-\uDBFF]$/u, "");
+    throw new ResultTooLarge({ size, head });
   }
   return Object.freeze({ text });
 }
@@ -252,6 +258,7 @@ export type ExecutionLifecycleRequest = Readonly<{
   readonly namespacePaths: Readonly<Record<string, readonly string[]>>;
   /** Stable Session identity for this run; null for session-free hosts. */
   readonly sessionId: string | null;
+  readonly commandId: string | null;
 }>;
 
 type AdmissionWaitOutcome =
@@ -365,6 +372,7 @@ export function runExecution(
                     modules: request.modules,
                     namespacePaths: request.namespacePaths,
                     sessionId: request.sessionId,
+                    commandId: request.commandId,
                   }),
                   controller.signal,
                 )

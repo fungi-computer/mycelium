@@ -344,7 +344,7 @@ describe("Mycelium capability plane", () => {
     }
   });
 
-  it("enforces the 256 KiB UTF-8 JSON result ceiling", async () => {
+  it("shows only the start of a result above 256 KiB of UTF-8 JSON, marked as cut", async () => {
     const maximumBytes = 256 * 1024;
     const acceptedValue = "é".repeat((maximumBytes - 2) / 2);
     const rejectedValue = `${acceptedValue}a`;
@@ -378,26 +378,15 @@ describe("Mycelium capability plane", () => {
       ]);
 
       output = rejectedValue;
-      const rejected = await run("output-over").then(
-        () => ({ status: "fulfilled" as const }),
-        (cause: unknown) => ({
-          status: "rejected" as const,
-          reason: cause,
-        }),
+      const [cut] = await run("output-over");
+      const text = JSON.stringify(cut);
+      expect(cut).toMatchObject({ type: "result", result: { isError: true } });
+      expect(text).toContain("éééé");
+      expect(text).toContain(
+        `the start of a result of ${String(maximumBytes + 1)} bytes`,
       );
-      expect(rejected).toHaveProperty(
-        "reason.message",
-        expect.stringMatching(
-          /^Sandbox result exceeds 256 KiB\. The program finished and its calls took effect; return less\. \(ref /u,
-        ),
-      );
-      expect(rejected).toMatchObject({
-        status: "rejected",
-        reason: {
-          _tag: "MuleError",
-          phase: "tool",
-        },
-      });
+      expect(text).toContain("write the result to a file");
+      expect(text.length).toBeLessThan(70_000);
     } finally {
       await lease.release();
       await runtime.close();
@@ -4029,7 +4018,7 @@ it("maps every bound alias to its module id, including the bare-alias collision 
   }
 });
 
-it("sets sessionId for session runs and leaves it null otherwise", async () => {
+it("carries host Session and accepted command identity into the sandbox", async () => {
   const demoModule = Mycelium.module({
     id: "demo",
     operations: {
@@ -4040,9 +4029,11 @@ it("sets sessionId for session runs and leaves it null otherwise", async () => {
     },
   });
   const observedSessionIds: (string | null)[] = [];
+  const observedCommandIds: (string | null)[] = [];
   const createSandbox = (): Sandbox => ({
     execute: (request) => {
       observedSessionIds.push(request.sessionId ?? null);
+      observedCommandIds.push(request.commandId ?? null);
       return Promise.resolve(null);
     },
   });
@@ -4050,7 +4041,7 @@ it("sets sessionId for session runs and leaves it null otherwise", async () => {
     {
       modules: [demoModule],
       sandbox: createSandbox(),
-      session: { sessionId: "session_two" },
+      session: { sessionId: "session_two", commandId: "accepted-host-command" },
     },
     { modules: [demoModule], sandbox: createSandbox() },
   ]) {
@@ -4069,4 +4060,5 @@ it("sets sessionId for session runs and leaves it null otherwise", async () => {
     }
   }
   expect(observedSessionIds).toEqual(["session_two", null]);
+  expect(observedCommandIds).toEqual(["accepted-host-command", null]);
 });

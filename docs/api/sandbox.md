@@ -61,6 +61,7 @@ type SandboxRequest = Readonly<{
   namespacePaths?: Readonly<Record<string, readonly string[]>>;
   modules?: Readonly<Record<string, string>>;
   sessionId?: string | null;
+  commandId?: string | null;
 }>;
 ```
 

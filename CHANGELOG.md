@@ -1,5 +1,23 @@
 # @fungi.computer/mycelium
 
+## 0.6.38
+
+### Patch Changes
+
+- Changes since 0.6.37:
+
+  - fix(mycelium): mark a cut result as an error for callers over mcp
+  - fix(mycelium): keep a cut result out of logs and failure events
+  - fix(mycelium): return the start of a result that is too large
+  - fix(agents): keep private guidance with originating work
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/forage@0.9.0
+  - @fungi.computer/mule@0.5.0
+  - @fungi.computer/puffball@0.27.0
+
 ## 0.6.37
 
 ### Patch Changes

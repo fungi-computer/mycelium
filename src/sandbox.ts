@@ -35,6 +35,8 @@ export type SandboxRequest = Readonly<{
    * hand-built request from an older call site keeps compiling.
    */
   sessionId?: string | null;
+  /** Host's accepted work identity, never a model argument; absent for hosts without durable commands. */
+  commandId?: string | null;
 }>;
 
 /** Promise-shaped sandbox interface implemented by a host or stranger. */

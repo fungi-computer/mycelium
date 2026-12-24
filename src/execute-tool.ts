@@ -1,5 +1,9 @@
 import { isSandboxFailure } from "./sandbox-boundary.js";
-import { SandboxBusy, sandboxFailureMessage } from "./sandbox-failure.js";
+import {
+  SandboxBusy,
+  sandboxFailureMessage,
+  type ResultTooLarge,
+} from "./sandbox-failure.js";
 import { nanoid } from "@fungi.computer/cairn";
 import {
   forageDescribeInput,
@@ -181,6 +185,7 @@ export function createExecuteDoor(
   modules: Readonly<Record<string, string>>,
   namespacePaths: Readonly<Record<string, readonly string[]>>,
   sessionId: string | null,
+  commandId: string | null,
   access: AccessOptions,
 ): ExecuteDoor {
   const policy = sandbox.execution ?? normalizeExecutionPolicy(undefined);
@@ -216,6 +221,7 @@ export function createExecuteDoor(
       modules,
       namespacePaths,
       sessionId,
+      commandId,
     });
   /** Run one execution, then clear whatever images it collected. */
   const execute = (
@@ -252,6 +258,12 @@ export function createExecuteDoor(
             ),
           onFailure: (error) => {
             const images = drain();
+            if (isSandboxFailure(error) && error._tag === "ResultTooLarge")
+              return Effect.succeed(
+                // Part of a value is not the value: a program that calls over
+                // MCP parses every text that is not marked as an error.
+                terminal({ text: tooLargeText(error), isError: true }, images),
+              );
             // A full call still shows the images that fit, beside the reason.
             return images.length > 0 &&
               isSandboxFailure(error) &&
@@ -259,8 +271,7 @@ export function createExecuteDoor(
               // then is the reason, not the images.
               error._tag !== "Cancelled" &&
               error._tag !== "SandboxBusy" &&
-              (error._tag === "ResultTooLarge" ||
-                imageCollector.isFull(executionId))
+              imageCollector.isFull(executionId)
               ? Effect.succeed(
                   terminal(
                     { text: sandboxFailureMessage(error), isError: true },
@@ -370,6 +381,12 @@ function terminal(
     type: "result",
     result: { content, data, isError: head.isError },
   };
+}
+
+/** The start of a too large result, marked as cut, or the reason alone. */
+function tooLargeText(error: ResultTooLarge): string {
+  if (error.head === undefined) return sandboxFailureMessage(error);
+  return `${error.head}\n[cut here: this is the start of a result of ${String(error.size)} bytes, too large to show whole. The program finished and its calls took effect; return less, or write the result to a file and read it in parts]`;
 }
 
 function toMuleError(error: MyceliumError): MuleError {

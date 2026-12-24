@@ -77,10 +77,30 @@ export class BadResponse extends Data.TaggedError("BadResponse")<
 > {}
 /** A JSON result exceeded Mycelium's output budget. */
 export class ResultTooLarge extends Data.TaggedError("ResultTooLarge")<
-  SandboxFailureReference & {
+  SandboxFailureReference & { readonly size: number }
+> {
+  readonly #head: string | undefined;
+
+  constructor({
+    head,
+    ...fields
+  }: SandboxFailureReference & {
     readonly size: number;
+    readonly head?: string | undefined;
+  }) {
+    super(fields);
+    this.#head = head;
   }
-> {}
+
+  /**
+   * Its first part, when Mycelium itself measured it. Only the Agent that ran
+   * the code may see it, so logs, failure events and the wire, which copy an
+   * error's own fields, never carry it.
+   */
+  get head(): string | undefined {
+    return this.#head;
+  }
+}
 /** A result could not be represented as JSON. */
 export class ResultNotJson extends Data.TaggedError("ResultNotJson")<
   SandboxFailureReference & {
@@ -196,7 +216,11 @@ export function referenceSandboxFailure(
         ref,
       });
     case "ResultTooLarge":
-      return new ResultTooLarge({ size: failure.size, ref });
+      return new ResultTooLarge({
+        size: failure.size,
+        head: failure.head,
+        ref,
+      });
     case "ResultNotJson":
       return new ResultNotJson({
         kind: failure.kind,
@@ -258,7 +282,7 @@ export function sandboxFailureMessage(
       break;
     case "ResultTooLarge":
       text =
-        "Sandbox result exceeds 256 KiB. The program finished and its calls took effect; return less.";
+        "Sandbox result exceeds 256 KiB. The program finished and its calls took effect; return less, or write the result to a file and read it in parts.";
       break;
     case "ResultNotJson":
       text = `Sandbox returned non-JSON data: ${failure.kind}. The program finished and its calls took effect; return plain JSON data.`;

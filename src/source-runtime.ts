@@ -245,6 +245,7 @@ function acquireCandidateAttempt(
         compiled.moduleAliases,
         compiled.namespacePaths,
         options.session?.sessionId ?? null,
+        options.session?.commandId ?? null,
         options.access,
       );
       let closed = false;
