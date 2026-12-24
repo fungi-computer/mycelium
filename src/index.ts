@@ -50,6 +50,7 @@ export type {
 export {
   InvalidOperationInput,
   InvalidOperationOutput,
+  OperationRefused,
   MyceliumClosedError,
   MyceliumDefinitionError,
   MyceliumSourceError,
@@ -100,7 +101,6 @@ export type {
   ToolPolicy,
 } from "./access.js";
 export {
-  MAX_EXECUTION_IMAGES,
   type CollectedImage,
   type ExecutionImages,
 } from "./image-collector.js";

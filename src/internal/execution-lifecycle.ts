@@ -1,6 +1,8 @@
 import {
   sandboxFailure,
+  admittedOperationFailure,
   isSandboxFailure,
+  sandboxJsonValue,
   sandboxOperatorValue,
   sandboxValueKind,
 } from "../sandbox-boundary.js";
@@ -14,11 +16,9 @@ import {
   Cancelled,
   ResultTooLarge,
   ResultNotJson,
-  CapabilityFailed,
   SandboxBusy,
   type SandboxFailure,
 } from "../sandbox-failure.js";
-import { ForageError } from "@fungi.computer/forage";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
@@ -32,11 +32,7 @@ import {
 } from "../sandbox-admission.js";
 
 import type { ExecutionOptions } from "../execute-tool.js";
-import {
-  InvalidOperationInput,
-  MyceliumDefinitionError,
-  type MyceliumError,
-} from "../errors.js";
+import { MyceliumDefinitionError, type MyceliumError } from "../errors.js";
 import type {
   InvocationContext,
   MyceliumJsonValue,
@@ -46,11 +42,6 @@ import type {
 import type { ExecutionImages } from "../image-collector.js";
 import type { EffectSandbox } from "../runtime.js";
 
-const jsonValueSchema = z.json();
-const jsonScalarSchema = z.lazy(() =>
-  z.union([z.null(), z.string(), z.boolean(), z.number()]),
-);
-const jsonRecordSchema = z.lazy(() => z.record(z.string(), z.unknown()));
 const executionOptionsSchema = z.lazy(() =>
   sandboxAdmissionOptionsSchema
     .extend({
@@ -59,7 +50,6 @@ const executionOptionsSchema = z.lazy(() =>
     })
     .optional(),
 );
-const maximumJsonDepth = 64;
 const maximumSerializedJsonBytes = 256 * 1024;
 const utf8 = new TextEncoder();
 
@@ -157,31 +147,10 @@ export function createBackingWorkTracker(
   });
 }
 
-function normalizeJson(value: SandboxValue, depth = 0): SandboxValue {
-  if (depth > maximumJsonDepth) {
-    throw new Error("JSON value exceeds the nesting bound");
-  }
-  const scalar = jsonScalarSchema.safeParse(value);
-  if (scalar.success) return scalar.data;
-  if (Array.isArray(value))
-    return value.map((item) => normalizeJson(item, depth + 1));
-  const record = jsonRecordSchema.safeParse(value);
-  if (!record.success) throw record.error;
-  return Object.fromEntries(
-    Object.entries(record.data)
-      .filter(([, item]) => item !== undefined)
-      .map(([key, item]) => [key, normalizeJson(item, depth + 1)]),
-  );
-}
-
-function jsonValue(value: SandboxValue): MyceliumJsonValue {
-  return jsonValueSchema.parse(normalizeJson(value));
-}
-
 export type SerializedSandboxValue = Readonly<{ readonly text: string }>;
 
 function serializeSandboxValue(value: SandboxValue): SerializedSandboxValue {
-  const text = JSON.stringify(jsonValue(value));
+  const text = JSON.stringify(sandboxJsonValue(value));
   const size = utf8.encode(text).byteLength;
   if (size > maximumSerializedJsonBytes) {
     throw new ResultTooLarge({ size });
@@ -195,6 +164,15 @@ export type RawBindings = Readonly<
     Readonly<Record<string, (input: SandboxValue) => Promise<SandboxValue>>>
   >
 >;
+
+/** An operation's own value outside JSON is our fault, never the program's. */
+function operationJson(value: SandboxValue): MyceliumJsonValue {
+  try {
+    return sandboxJsonValue(value);
+  } catch (cause) {
+    throw new Error("Operation returned non-JSON data", { cause });
+  }
+}
 
 function guardedBindings(
   raw: RawBindings,
@@ -211,26 +189,14 @@ function guardedBindings(
               async (input: SandboxValue) => {
                 admit();
                 try {
-                  return jsonValue(await operation(input));
+                  return operationJson(await operation(input));
                 } catch (cause) {
-                  if (isSandboxFailure(cause)) throw cause;
-                  if (cause instanceof ForageError)
-                    throw new CapabilityFailed({
-                      namespace,
-                      operation: name,
-                      cause: { kind: "Forage", message: cause.message },
-                      rawCause: cause,
-                    });
-                  if (cause instanceof InvalidOperationInput)
-                    throw new CapabilityFailed({
-                      namespace,
-                      operation: name,
-                      cause: {
-                        kind: "InvalidInput",
-                        message: `Invalid operation input: ${z.prettifyError({ issues: cause.issues })}; use forage.describe`,
-                      },
-                      rawCause: cause,
-                    });
+                  const shown = admittedOperationFailure(
+                    cause,
+                    namespace,
+                    name,
+                  );
+                  if (shown !== undefined) throw shown;
                   // Capability owners/adapters may admit their own typed diagnostics (Files, etc.).
                   throw cause;
                 }

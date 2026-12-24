@@ -3,7 +3,7 @@ import { ForageError } from "@fungi.computer/forage";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { z } from "zod";
-import { InvalidOperationInput } from "./errors.js";
+import { InvalidOperationInput, OperationRefused } from "./errors.js";
 import type {
   MyceliumJsonValue,
   SandboxRequest,
@@ -107,6 +107,64 @@ export function sandboxValueKind(value: SandboxValue): string {
     default:
       return decoded.kind;
   }
+}
+
+const maximumJsonDepth = 64;
+const jsonScalarSchema = z.lazy(() =>
+  z.union([z.null(), z.string(), z.boolean(), z.number()]),
+);
+const jsonRecordSchema = z.lazy(() => z.record(z.string(), z.unknown()));
+
+/** Name one value JSON cannot hold, and where it sits, for the model. */
+function notJsonKind(value: SandboxValue, path: string): string {
+  const decoded = foreignValueSchema.parse(value);
+  let found: string = decoded.kind;
+  if (decoded.kind === "error") found = "an Error";
+  else if (decoded.kind === "object") found = "a class instance";
+  else if (decoded.kind === "number") found = String(decoded.value);
+  return `${found}${path === "" ? "" : ` at ${path}`}`.slice(0, 80);
+}
+
+/**
+ * Read a value as JSON. As in JSON, a field that is undefined is absent and an
+ * undefined list item is null; anything else JSON cannot hold is refused.
+ */
+export function sandboxJsonValue(value: SandboxValue): MyceliumJsonValue {
+  return z.json().parse(jsonData(value, "", 0));
+}
+
+function jsonData(
+  value: SandboxValue,
+  path: string,
+  depth: number,
+): SandboxValue {
+  if (depth > maximumJsonDepth)
+    throw new ResultNotJson({
+      kind: "a value nested too deeply",
+      rawCause: new Error("JSON value exceeds the nesting bound"),
+    });
+  const scalar = jsonScalarSchema.safeParse(value);
+  if (scalar.success) return scalar.data;
+  if (Array.isArray(value))
+    return value.map((item: SandboxValue, index) =>
+      item === undefined
+        ? null
+        : jsonData(item, `${path}[${String(index)}]`, depth + 1),
+    );
+  const record = jsonRecordSchema.safeParse(value);
+  if (!record.success)
+    throw new ResultNotJson({
+      kind: notJsonKind(value, path),
+      rawCause: record.error,
+    });
+  return Object.fromEntries(
+    Object.entries(record.data)
+      .filter(([, item]) => item !== undefined)
+      .map(([key, item]) => [
+        key,
+        jsonData(item, path === "" ? key : `${path}.${key}`, depth + 1),
+      ]),
+  );
 }
 
 const bindingInputSchema = z.lazy(() => z.json().optional());
@@ -344,6 +402,32 @@ export function sandboxSourceError(
   return decoded.success ? { pos: decoded.data.pos } : undefined;
 }
 
+/** The failures an operation may show its caller; undefined keeps a cause private. */
+export function admittedOperationFailure(
+  cause: unknown,
+  namespace: string,
+  operation: string,
+): SandboxFailure | undefined {
+  const owned = ownedFailureSchema.safeParse(cause);
+  if (owned.success) return owned.data;
+  const admit = (kind: CapabilityDiagnostic["kind"], message: string) =>
+    new CapabilityFailed({
+      namespace,
+      operation,
+      cause: { kind, message },
+      rawCause: cause,
+    });
+  if (cause instanceof OperationRefused)
+    return admit("OperationFailed", cause.message);
+  if (cause instanceof ForageError) return admit("Forage", cause.message);
+  if (cause instanceof InvalidOperationInput)
+    return admit(
+      "InvalidInput",
+      `Invalid operation input: ${z.prettifyError({ issues: cause.issues })}; use forage.describe`,
+    );
+  return undefined;
+}
+
 /** Capability owners supply an admission schema; decoding and foreign fallback stay here. */
 export function sandboxCapabilityFailure(
   cause: unknown,
@@ -351,34 +435,17 @@ export function sandboxCapabilityFailure(
   operation: string,
   admitted: z.ZodType<CapabilityDiagnostic> = z.never(),
 ): SandboxFailure {
-  const diagnostic = (fields: CapabilityDiagnostic) =>
-    new CapabilityFailed({
-      namespace,
-      operation,
-      cause: fields,
-      rawCause: cause,
-    });
-  return z
-    .unknown()
-    .pipe(
-      z.union([
-        ownedFailureSchema,
-        admitted.transform(diagnostic),
-        z
-          .instanceof(ForageError)
-          .transform((error) =>
-            diagnostic({ kind: "Forage", message: error.message }),
-          ),
-        z.instanceof(InvalidOperationInput).transform((error) =>
-          diagnostic({
-            kind: "InvalidInput",
-            message: `Invalid operation input: ${z.prettifyError({ issues: error.issues })}; use forage.describe`,
-          }),
-        ),
-        z.unknown().transform((rawCause) => new Unknown({ rawCause })),
-      ]),
-    )
-    .parse(cause);
+  const shared = admittedOperationFailure(cause, namespace, operation);
+  if (shared !== undefined) return shared;
+  const diagnostic = admitted.safeParse(cause);
+  return diagnostic.success
+    ? new CapabilityFailed({
+        namespace,
+        operation,
+        cause: diagnostic.data,
+        rawCause: cause,
+      })
+    : new Unknown({ rawCause: cause });
 }
 
 /** Host operation callbacks after decoding JSON or an absent RPC argument. */

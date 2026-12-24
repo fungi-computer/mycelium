@@ -257,10 +257,11 @@ export function sandboxFailureMessage(
         "The sandbox returned an unreadable result; retry once, split the call if it recurs";
       break;
     case "ResultTooLarge":
-      text = "Sandbox result exceeds 256 KiB";
+      text =
+        "Sandbox result exceeds 256 KiB. The program finished and its calls took effect; return less.";
       break;
     case "ResultNotJson":
-      text = "Sandbox returned non-JSON data";
+      text = `Sandbox returned non-JSON data: ${failure.kind}. The program finished and its calls took effect; return plain JSON data.`;
       break;
     case "CapabilityFailed":
       text = failure.cause.message.slice(0, 1000);

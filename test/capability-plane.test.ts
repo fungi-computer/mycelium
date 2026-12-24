@@ -334,7 +334,9 @@ describe("Mycelium capability plane", () => {
       );
       await expect(executePromiseTool(prepared)).rejects.toHaveProperty(
         "message",
-        expect.stringMatching(/^Sandbox returned non-JSON data \(ref /u),
+        expect.stringMatching(
+          /^Sandbox returned non-JSON data: Infinity\. The program finished and its calls took effect; return plain JSON data\. \(ref /u,
+        ),
       );
     } finally {
       await lease.release();
@@ -385,7 +387,9 @@ describe("Mycelium capability plane", () => {
       );
       expect(rejected).toHaveProperty(
         "reason.message",
-        expect.stringMatching(/^Sandbox result exceeds 256 KiB \(ref /u),
+        expect.stringMatching(
+          /^Sandbox result exceeds 256 KiB\. The program finished and its calls took effect; return less\. \(ref /u,
+        ),
       );
       expect(rejected).toMatchObject({
         status: "rejected",

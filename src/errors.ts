@@ -68,6 +68,18 @@ export class InvalidOperationInput extends Error {
   }
 }
 
+/**
+ * An operation's owner refuses a call and says why. The words reach the caller
+ * as they are, so they hold no private data. Any other error an operation
+ * throws stays private behind its reference.
+ */
+export class OperationRefused extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = "OperationRefused";
+  }
+}
+
 /** An operation's result failed its declared output schema. */
 export class InvalidOperationOutput extends Error {
   constructor(

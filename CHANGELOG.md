@@ -1,5 +1,18 @@
 # @fungi.computer/mycelium
 
+## 0.6.37
+
+### Patch Changes
+
+- Changes since 0.6.36:
+
+  - fix(agents): keep pictures an Agent has not seen yet
+  - fix(agents): tell an Agent why a call was refused
+  - fix(agents): let an Agent look at as many images as it needs
+
+- Updated dependencies
+  - @fungi.computer/mule@0.4.15
+
 ## 0.6.36
 
 ### Patch Changes

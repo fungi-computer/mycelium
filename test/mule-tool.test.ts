@@ -8,11 +8,7 @@ import type { SandboxFailureEvent } from "../src/sandbox-failure-event.js";
 import { CapabilityFailed, SandboxBusy } from "../src/sandbox-failure.js";
 import { make } from "../src/effect.js";
 import { fromTypedSandbox } from "../src/typed-sandbox.js";
-import {
-  Mycelium,
-  MAX_EXECUTION_IMAGES,
-  type SandboxValue,
-} from "../src/index.js";
+import { Mycelium, type SandboxValue } from "../src/index.js";
 import * as Result from "effect/Result";
 import { z } from "zod";
 
@@ -282,7 +278,12 @@ const picsModule = Mycelium.module({
         if (context.images === undefined)
           return Promise.reject(new Error("execute supplies a collector"));
         return Promise.resolve({
-          imageRef: context.images.push({ ...pixel, path }),
+          imageRef: context.images.push({
+            ...pixel,
+            // The most one image of a Local Computer holds.
+            data: path.includes("large") ? "A".repeat(136_536) : pixel.data,
+            path,
+          }),
           path,
         });
       },
@@ -294,6 +295,8 @@ function runWithPics(
   guest: (
     view: (path: string) => Promise<SandboxValue>,
   ) => Promise<SandboxValue>,
+  /** What the sandbox reports once the guest is done, instead of its value. */
+  failure?: SandboxBusy,
 ) {
   return Effect.runPromise(
     Effect.scoped(
@@ -306,7 +309,13 @@ function runWithPics(
                 const view = request.bindings.pics?.view;
                 if (view === undefined) throw new Error("pics.view missing");
                 return guest((path) => view({ path }));
-              }),
+              }).pipe(
+                Effect.flatMap((value) =>
+                  failure === undefined
+                    ? Effect.succeed(value)
+                    : Effect.fail(failure),
+                ),
+              ),
           },
         });
         const lease = yield* runtime.acquire();
@@ -396,15 +405,44 @@ it("keeps collected images on the oversized-result path", async () => {
   ]);
 });
 
-it("caps one execution at the collector's bound and starts every execution empty", async () => {
-  const capped = await runWithPics(async (view) => {
-    for (let index = 0; index < MAX_EXECUTION_IMAGES; index += 1)
+it("shows forty images from one execution", async () => {
+  const result = await runWithPics(async (view) => {
+    for (let index = 0; index < 40; index += 1)
       await view(`/${String(index)}.png`);
-    return await view("/one-too-many.png");
+    return "seen";
   });
-  expect(Result.isFailure(capped)).toBe(true);
-  if (Result.isFailure(capped))
-    expect(capped.failure.message).toContain("Image collector cap reached");
+  expect(Result.isSuccess(result)).toBe(true);
+  if (Result.isSuccess(result))
+    expect(result.success[0]?.result.content).toHaveLength(41);
+});
+
+it("shows the images that fit when one execution is full, says how to go on, and starts the next one empty", async () => {
+  const full = await runWithPics(async (view) => {
+    for (let index = 0; index < 20; index += 1)
+      await view(`/large-${String(index)}.png`);
+    return "never";
+  });
+  expect(Result.isSuccess(full)).toBe(true);
+  if (!Result.isSuccess(full)) return;
+  const shown = full.success[0]?.result;
+  expect(shown?.isError).toBe(true);
+  expect(shown?.content).toHaveLength(11);
+  const [reason] = shown?.content ?? [];
+  expect(JSON.stringify(reason)).toContain("/large-10.png does not fit");
+  expect(JSON.stringify(reason)).toContain("another execute call");
+  // One saved chat entry holds all of this and may be 2 MiB at most.
+  expect(JSON.stringify(shown).length).toBeLessThan(2 * 1024 * 1024);
+
+  // The guest went on after the full call; the reason it stopped is kept.
+  const busy = new SandboxBusy({ capacity: 12, waitedMs: 1_000 });
+  const stopped = await runWithPics(async (view) => {
+    for (let index = 0; index < 10; index += 1) await view("/large.png");
+    await expect(view("/large.png")).rejects.toThrow("does not fit");
+    return "went on";
+  }, busy);
+  expect(Result.isFailure(stopped)).toBe(true);
+  if (Result.isFailure(stopped))
+    expect(stopped.failure.message).toContain("sandbox-busy");
 
   const fresh = await runWithPics(async (view) => await view("/a.png"));
   expect(Result.isSuccess(fresh)).toBe(true);

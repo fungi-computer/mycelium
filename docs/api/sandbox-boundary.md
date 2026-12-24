@@ -96,6 +96,27 @@ Label a rejected JSON value without caller-owned reflection.
 
 ---
 
+### sandboxJsonValue()
+
+```ts
+function sandboxJsonValue(value): JSONType;
+```
+
+Read a value as JSON. As in JSON, a field that is undefined is absent and an
+undefined list item is null; anything else JSON cannot hold is refused.
+
+#### Parameters
+
+| Parameter | Type      |
+| --------- | --------- |
+| `value`   | `unknown` |
+
+#### Returns
+
+`JSONType`
+
+---
+
 ### sandboxBindingInput()
 
 ```ts
@@ -264,6 +285,32 @@ Admit Acorn's documented offset from a syntax exception at this boundary.
 #### Returns
 
 \| `Readonly`\<\{ `pos`: `number`; \}\> \| `undefined`
+
+---
+
+### admittedOperationFailure()
+
+```ts
+function admittedOperationFailure(
+  cause,
+  namespace,
+  operation,
+): SandboxFailure | undefined;
+```
+
+The failures an operation may show its caller; undefined keeps a cause private.
+
+#### Parameters
+
+| Parameter   | Type      |
+| ----------- | --------- |
+| `cause`     | `unknown` |
+| `namespace` | `string`  |
+| `operation` | `string`  |
+
+#### Returns
+
+[`SandboxFailure`](sandbox-failure.md#sandboxfailure) \| `undefined`
 
 ---
 

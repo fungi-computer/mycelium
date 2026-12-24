@@ -210,6 +210,43 @@ Schema issues, formatted for the model by the execute door.
 
 ---
 
+### OperationRefused
+
+An operation's owner refuses a call and says why. The words reach the caller as
+they are, so they hold no private data. Any other error an operation throws
+stays private behind its reference.
+
+#### Extends
+
+- `Error`
+
+#### Constructors
+
+##### Constructor
+
+```ts
+new OperationRefused(message, options?): OperationRefused;
+```
+
+###### Parameters
+
+| Parameter  | Type           |
+| ---------- | -------------- |
+| `message`  | `string`       |
+| `options?` | `ErrorOptions` |
+
+###### Returns
+
+[`OperationRefused`](#operationrefused)
+
+###### Overrides
+
+```ts
+Error.constructor;
+```
+
+---
+
 ### InvalidOperationOutput
 
 An operation's result failed its declared output schema.
@@ -921,16 +958,6 @@ const GrantSchema: Literals<readonly ["none", "read", "write"]>;
 
 The access a host grants one module: `write` allows every operation, `read`
 allows only `read` operations, `none` allows nothing.
-
----
-
-### MAX\_EXECUTION\_IMAGES
-
-```ts
-const MAX_EXECUTION_IMAGES: 8 = 8;
-```
-
-Maximum number of out-of-band images retained for one execution.
 
 ---
 

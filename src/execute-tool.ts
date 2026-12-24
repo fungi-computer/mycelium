@@ -1,9 +1,5 @@
 import { isSandboxFailure } from "./sandbox-boundary.js";
-import {
-  ResultTooLarge,
-  SandboxBusy,
-  sandboxFailureMessage,
-} from "./sandbox-failure.js";
+import { SandboxBusy, sandboxFailureMessage } from "./sandbox-failure.js";
 import { nanoid } from "@fungi.computer/cairn";
 import {
   forageDescribeInput,
@@ -256,7 +252,15 @@ export function createExecuteDoor(
             ),
           onFailure: (error) => {
             const images = drain();
-            return error instanceof ResultTooLarge && images.length > 0
+            // A full call still shows the images that fit, beside the reason.
+            return images.length > 0 &&
+              isSandboxFailure(error) &&
+              // The guest may have gone on after a full call; what stopped it
+              // then is the reason, not the images.
+              error._tag !== "Cancelled" &&
+              error._tag !== "SandboxBusy" &&
+              (error._tag === "ResultTooLarge" ||
+                imageCollector.isFull(executionId))
               ? Effect.succeed(
                   terminal(
                     { text: sandboxFailureMessage(error), isError: true },

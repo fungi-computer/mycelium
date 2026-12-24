@@ -12,7 +12,8 @@ import { CapabilityFailed } from "./sandbox-failure.js";
  * content any other tool result carries, never a value the guest returns.
  *
  * - Per-execution isolation (the runtime's own execution id).
- * - Bounded capacity per execution ({@link MAX_EXECUTION_IMAGES}).
+ * - Bounded by size per execution ({@link maximumExecutionImageCharacters}),
+ *   never by a number of images.
  * - In memory only: drained once, and cleared on dispose.
  */
 
@@ -33,38 +34,46 @@ export type ExecutionImages = Readonly<{
   /**
    * Push one downsampled image and return its stable reference (`img_0`,
    * `img_1`, ...) to surface as a text handle. Throws {@link CapabilityFailed}
-   * once the execution already holds the maximum.
+   * when the image would take the execution over its size.
    */
   push: (image: CollectedImage) => string;
 }>;
 
-/** Maximum number of out-of-band images retained for one execution. */
-export const MAX_EXECUTION_IMAGES = 8;
+/**
+ * The most base64 text of images one execution returns. Its images and its text
+ * are saved as one chat entry, and an entry over 2 MiB can be neither stored on
+ * a hosted Agent nor shown in the chat.
+ */
+const maximumExecutionImageCharacters = 1_400_000;
 
 export class ImageCollector {
   readonly #byExecution = new Map<string, CollectedImage[]>();
-  readonly #maxPerExecution: number;
-
-  constructor(maxPerExecution = MAX_EXECUTION_IMAGES) {
-    this.#maxPerExecution = maxPerExecution;
-  }
+  readonly #full = new Set<string>();
 
   /** Push one image for `executionId` and return its reference id. */
   push(executionId: string, image: CollectedImage): string {
     const images = this.#byExecution.get(executionId) ?? [];
-    if (images.length >= this.#maxPerExecution)
+    const held = images.reduce((sum, { data }) => sum + data.length, 0);
+    if (held + image.data.length > maximumExecutionImageCharacters) {
+      this.#full.add(executionId);
       throw new CapabilityFailed({
         namespace: "execute",
         operation: "images",
         cause: {
           kind: "Unavailable",
-          message: `Image collector cap reached for this execution (max ${String(this.#maxPerExecution)} images). Process images one at a time or write them to files.`,
+          message: `${image.path} does not fit in this execute call beside the ${String(images.length)} images it already shows. Look at the rest in another execute call or with the read tool; there is no limit on how many images you can look at.`,
         },
       });
+    }
     const ref = `img_${String(images.length)}`;
     images.push(Object.freeze({ ...image }));
     this.#byExecution.set(executionId, images);
     return ref;
+  }
+
+  /** Whether an image was turned away because the execution was full. */
+  isFull(executionId: string): boolean {
+    return this.#full.has(executionId);
   }
 
   /** Drain every image for `executionId` in push order and forget them. */
@@ -77,6 +86,7 @@ export class ImageCollector {
 
   /** Discard any pending images for `executionId`; safe to call twice. */
   dispose(executionId: string): void {
+    this.#full.delete(executionId);
     this.#byExecution.delete(executionId);
   }
 }
