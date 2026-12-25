@@ -16,7 +16,7 @@ flowchart LR
 Install it:
 
 ```sh
-npm install @fungi.computer/mycelium
+npm install @fungi.computer/mycelium effect zod
 ```
 
 This example registers `demo.ping`, executes one known binding and prints
@@ -110,7 +110,7 @@ known operation without a model.
 npm install @fungi.computer/mycelium zod effect
 ```
 
-Copy the quick start below into an ESM TypeScript file and run it with Node 24:
+Copy the quick start above into an ESM TypeScript file and run it with Node 24:
 it registers one Zod operation and calls it without a model provider. Mycelium
 does not evaluate code itself. Your host supplies the sandbox that does, so the
 quick start uses a test-only adapter that is not isolation.
@@ -118,15 +118,17 @@ quick start uses a test-only adapter that is not isolation.
 ## Set up
 
 The package ships ESM only. Runtime dependencies include Zod, Effect, `acorn`,
-Cloudflare Code Mode, the MCP server SDK, [Cairn](../cairn/README.md),
-[Forage](../forage/README.md), [Mule](../mule/README.md) and
-[Puffball](../puffball/README.md), all installed automatically. The root
-entrypoint is the Promise host facade. `@fungi.computer/mycelium/effect`
-supplies the scoped Effect API. Both produce an Effect-native Mule tool. The
-`./sandbox-guest`, `./sandbox-wire`, `./sandbox-failure`, `./sandbox-boundary`,
-and `./semaphore-transition` subpaths support a host's sandbox adapter. A host
-supplies the sandbox that actually evaluates code and enforces isolation,
-external access and cancellation.
+Cloudflare Code Mode, the MCP server SDK,
+[Cairn](https://github.com/fungi-computer/cairn),
+[Forage](https://github.com/fungi-computer/forage),
+[Mule](https://github.com/fungi-computer/mule) and
+[Puffball](https://github.com/fungi-computer/puffball), all installed
+automatically. The root entrypoint is the Promise host facade.
+`@fungi.computer/mycelium/effect` supplies the scoped Effect API. Both produce
+an Effect-native Mule tool. The `./sandbox-guest`, `./sandbox-wire`,
+`./sandbox-failure`, `./sandbox-boundary`, and `./semaphore-transition` subpaths
+support a host's sandbox adapter. A host supplies the sandbox that actually
+evaluates code and enforces isolation, external access and cancellation.
 
 ## Operations and discovery
 

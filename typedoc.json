@@ -20,6 +20,9 @@
   ],
   "tsconfig": "tsconfig.docs.json",
   "out": "docs/api",
+  "externalSymbolLinkMappings": {
+    "@fungi.computer/puffball": { "describeFailureFacts": "#" }
+  },
   "requiredToBeDocumented": [
     "Enum",
     "EnumMember",

@@ -6,6 +6,7 @@ import {
   sandboxOperatorValue,
   sandboxValueKind,
 } from "../sandbox-boundary.js";
+import { describeFailureChain } from "@fungi.computer/puffball/failure-facts";
 import type { SandboxFailureEvent } from "../sandbox-failure-event.js";
 import { sandboxBuildSha } from "#build-identity";
 import { availableHostCores } from "#host-cores";
@@ -18,6 +19,7 @@ import {
   ResultNotJson,
   SandboxBusy,
   type SandboxFailure,
+  sandboxFailureLogFacts,
 } from "../sandbox-failure.js";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
@@ -439,7 +441,15 @@ export function runExecution(
               const report = Effect.suspend(
                 () => request.sandbox.onFailure?.(event) ?? Effect.void,
               );
-              return Effect.logError("sandbox_failure", event).pipe(
+              // The hook keeps the full event; a process log gets the classes,
+              // codes and places, never an error's text.
+              return Effect.logError("sandbox_failure", {
+                kind: event.kind,
+                ref: event.ref,
+                healthAlert: event.healthAlert,
+                tag: event.tag,
+                ...sandboxFailureLogFacts(timed),
+              }).pipe(
                 Effect.annotateLogs({
                   executionId,
                   ref: executionId,
@@ -470,10 +480,10 @@ export function runExecution(
                 Effect.andThen(
                   report.pipe(
                     Effect.catchCause((reportCause) =>
-                      Effect.logError(
-                        "sandbox_failure_record_failed",
-                        reportCause,
-                      ),
+                      Effect.logError("sandbox_failure_record_failed", {
+                        ref: executionId,
+                        cause: describeFailureChain(Cause.squash(reportCause)),
+                      }),
                     ),
                   ),
                 ),

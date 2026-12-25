@@ -1,4 +1,6 @@
+import { describeFailureChain } from "@fungi.computer/puffball/failure-facts";
 import * as Data from "effect/Data";
+import { z } from "zod";
 
 /** Optional source reference carried by sandbox failures. */
 export type SandboxFailureReference = {
@@ -296,4 +298,64 @@ export function sandboxFailureMessage(
   return !includeReference || failure.ref === undefined
     ? text
     : `${text} (ref ${failure.ref})`;
+}
+
+/** The one log projection of a cause: classes, codes and places, never text. */
+export { describeFailureChain };
+
+// `ENOENT`, `SQLITE_FULL`, `sandbox-busy`: never long mixed text such as a key.
+const logCode =
+  /^(?:[A-Z][A-Z0-9]{0,15}(?:_[A-Z0-9]{1,15}){0,5}|[a-z]{1,20}(?:[_-][a-z]{1,20}){0,5})$/u;
+const loggedSchema = (pattern: RegExp) =>
+  z.string().regex(pattern).optional().catch(undefined);
+const codeSchema = loggedSchema(logCode);
+const exitSchema = z.union([z.number(), codeSchema]);
+const identifierSchema = loggedSchema(/^[A-Za-z][\w-]{0,39}$/u);
+
+/** A sandbox failure as a log line: its tag's host-owned facts, never its text. */
+export function sandboxFailureLogFacts(failure: SandboxFailure) {
+  switch (failure._tag) {
+    case "SourceInvalid":
+      return { line: failure.line, column: failure.column };
+    case "GuestThrew":
+      // The submitted program chooses the name, so only an error class passes.
+      return {
+        errorClass:
+          loggedSchema(/^[A-Za-z]{0,40}(?:Error|Exception)$/u).parse(
+            failure.name,
+          ) ?? "other",
+      };
+    case "DeadlineExceeded":
+      return { limitMs: failure.limitMs, elapsedMs: failure.elapsedMs };
+    case "SandboxBusy":
+      return { capacity: failure.capacity, waitedMs: failure.waitedMs };
+    case "Cancelled":
+      return { by: failure.by, acknowledged: failure.acknowledged };
+    case "DispatchLost":
+      return {
+        elapsedMs: failure.elapsedMs,
+        errno: codeSchema.parse(failure.errno),
+        cause: describeFailureChain(failure.rawCause),
+      };
+    case "SandboxCrashed":
+      return {
+        exit: exitSchema.parse(failure.exit),
+        errno: codeSchema.parse(failure.errno),
+        cause: describeFailureChain(failure.rawCause),
+      };
+    case "BadResponse":
+    case "Unknown":
+      return { cause: describeFailureChain(failure.rawCause) };
+    case "ResultTooLarge":
+      return { size: failure.size };
+    case "ResultNotJson":
+      return {};
+    case "CapabilityFailed":
+      return {
+        namespace: identifierSchema.parse(failure.namespace),
+        operation: identifierSchema.parse(failure.operation),
+        kind: failure.cause.kind,
+        cause: describeFailureChain(failure.rawCause),
+      };
+  }
 }

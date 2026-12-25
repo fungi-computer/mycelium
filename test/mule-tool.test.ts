@@ -143,6 +143,9 @@ for (const adapter of ["promise", "effect"] as const) {
         "private transport marker",
       );
       expect(JSON.stringify(alerts)).toContain("sandbox_health_alert");
+      // The log line carries the ref and the error's class, never its text.
+      expect(JSON.stringify(alerts)).toContain(event?.ref);
+      expect(JSON.stringify(alerts)).not.toContain("marker");
       if (cause instanceof TypeError)
         expect(event?.fields).toMatchObject({
           rawCause: { name: "TypeError", cause: { message: "nested marker" } },
@@ -192,6 +195,49 @@ it("records a typed capability's original stack and cause while projecting only 
     message: "private capability marker",
   });
   expect(events[0]?.healthAlert).toBe(false);
+});
+
+it("never writes an uncaught error's path or secret to the log line", async () => {
+  const lines: unknown[] = [];
+  const result = await Effect.runPromise(
+    Effect.scoped(
+      Effect.gen(function* () {
+        const runtime = yield* make({
+          sandbox: fromTypedSandbox({
+            execute: () =>
+              Promise.reject(
+                new Error("cannot open /home/ada/notes: sk-fake-secret"),
+              ),
+          }),
+          onSandboxFailure: () =>
+            Effect.die(new Error("sk-fake-secret again, from the hook")),
+        });
+        const lease = yield* runtime.acquire();
+        const prepared = yield* lease.executeTool.prepare({
+          type: "toolCall",
+          id: "secret-failure",
+          name: "execute",
+          arguments: { code: "return 1" },
+        });
+        return yield* Effect.flip(Stream.runCollect(prepared.execute()));
+      }),
+    ).pipe(
+      Effect.provide(
+        Logger.layer([
+          Logger.make((entry) => {
+            lines.push(entry.message);
+          }),
+        ]),
+      ),
+    ),
+  );
+  const ref = /\(ref ([^)]+)\)$/u.exec(result.message)?.[1];
+  const logged = JSON.stringify(lines);
+  expect(ref).toBeTypeOf("string");
+  expect(logged).toContain(ref);
+  expect(logged).toContain("sandbox_failure_record_failed");
+  expect(logged).not.toContain("sk-fake-secret");
+  expect(logged).not.toContain("/home/ada");
 });
 
 it("leases one ordinary Mule execute tool", async () => {

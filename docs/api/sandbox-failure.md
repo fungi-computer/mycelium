@@ -1252,3 +1252,305 @@ The sole model projection. Transport, parser and raw cause fields stay private.
 #### Returns
 
 `string`
+
+---
+
+### sandboxFailureLogFacts()
+
+```ts
+function sandboxFailureLogFacts(failure):
+  | {
+      line: number;
+      column: number;
+      errorClass?: undefined;
+      limitMs?: undefined;
+      capacity?: undefined;
+      waitedMs?: undefined;
+      by?: undefined;
+      acknowledged?: undefined;
+      elapsedMs?: undefined;
+      exit?: undefined;
+      errno?: undefined;
+      size?: undefined;
+      namespace?: undefined;
+      operation?: undefined;
+      kind?: undefined;
+      cause?: undefined;
+    }
+  | {
+      line?: undefined;
+      column?: undefined;
+      errorClass: string;
+      limitMs?: undefined;
+      capacity?: undefined;
+      waitedMs?: undefined;
+      by?: undefined;
+      acknowledged?: undefined;
+      elapsedMs?: undefined;
+      exit?: undefined;
+      errno?: undefined;
+      size?: undefined;
+      namespace?: undefined;
+      operation?: undefined;
+      kind?: undefined;
+      cause?: undefined;
+    }
+  | {
+      line?: undefined;
+      column?: undefined;
+      errorClass?: undefined;
+      limitMs: number;
+      elapsedMs: number;
+      capacity?: undefined;
+      waitedMs?: undefined;
+      by?: undefined;
+      acknowledged?: undefined;
+      exit?: undefined;
+      errno?: undefined;
+      size?: undefined;
+      namespace?: undefined;
+      operation?: undefined;
+      kind?: undefined;
+      cause?: undefined;
+    }
+  | {
+      line?: undefined;
+      column?: undefined;
+      errorClass?: undefined;
+      limitMs?: undefined;
+      capacity: number;
+      waitedMs: number;
+      by?: undefined;
+      acknowledged?: undefined;
+      elapsedMs?: undefined;
+      exit?: undefined;
+      errno?: undefined;
+      size?: undefined;
+      namespace?: undefined;
+      operation?: undefined;
+      kind?: undefined;
+      cause?: undefined;
+    }
+  | {
+      line?: undefined;
+      column?: undefined;
+      errorClass?: undefined;
+      limitMs?: undefined;
+      capacity?: undefined;
+      waitedMs?: undefined;
+      by: "caller" | "operator";
+      acknowledged: boolean | undefined;
+      elapsedMs?: undefined;
+      exit?: undefined;
+      errno?: undefined;
+      size?: undefined;
+      namespace?: undefined;
+      operation?: undefined;
+      kind?: undefined;
+      cause?: undefined;
+    }
+  | {
+      line?: undefined;
+      column?: undefined;
+      errorClass?: undefined;
+      limitMs?: undefined;
+      capacity?: undefined;
+      waitedMs?: undefined;
+      by?: undefined;
+      acknowledged?: undefined;
+      elapsedMs: number;
+      errno: string | undefined;
+      cause: FailureChain;
+      exit?: undefined;
+      size?: undefined;
+      namespace?: undefined;
+      operation?: undefined;
+      kind?: undefined;
+    }
+  | {
+      line?: undefined;
+      column?: undefined;
+      errorClass?: undefined;
+      limitMs?: undefined;
+      capacity?: undefined;
+      waitedMs?: undefined;
+      by?: undefined;
+      acknowledged?: undefined;
+      elapsedMs?: undefined;
+      exit: string | number | undefined;
+      errno: string | undefined;
+      cause: FailureChain;
+      size?: undefined;
+      namespace?: undefined;
+      operation?: undefined;
+      kind?: undefined;
+    }
+  | {
+      line?: undefined;
+      column?: undefined;
+      errorClass?: undefined;
+      limitMs?: undefined;
+      capacity?: undefined;
+      waitedMs?: undefined;
+      by?: undefined;
+      acknowledged?: undefined;
+      elapsedMs?: undefined;
+      exit?: undefined;
+      errno?: undefined;
+      cause: FailureChain;
+      size?: undefined;
+      namespace?: undefined;
+      operation?: undefined;
+      kind?: undefined;
+    }
+  | {
+      line?: undefined;
+      column?: undefined;
+      errorClass?: undefined;
+      limitMs?: undefined;
+      capacity?: undefined;
+      waitedMs?: undefined;
+      by?: undefined;
+      acknowledged?: undefined;
+      elapsedMs?: undefined;
+      exit?: undefined;
+      errno?: undefined;
+      size: number;
+      namespace?: undefined;
+      operation?: undefined;
+      kind?: undefined;
+      cause?: undefined;
+    }
+  | {
+      line?: undefined;
+      column?: undefined;
+      errorClass?: undefined;
+      limitMs?: undefined;
+      capacity?: undefined;
+      waitedMs?: undefined;
+      by?: undefined;
+      acknowledged?: undefined;
+      elapsedMs?: undefined;
+      exit?: undefined;
+      errno?: undefined;
+      size?: undefined;
+      namespace?: undefined;
+      operation?: undefined;
+      kind?: undefined;
+      cause?: undefined;
+    }
+  | {
+      line?: undefined;
+      column?: undefined;
+      errorClass?: undefined;
+      limitMs?: undefined;
+      capacity?: undefined;
+      waitedMs?: undefined;
+      by?: undefined;
+      acknowledged?: undefined;
+      elapsedMs?: undefined;
+      exit?: undefined;
+      errno?: undefined;
+      size?: undefined;
+      namespace: string | undefined;
+      operation: string | undefined;
+      kind:
+        "Files" | "Forage" | "InvalidInput" | "Unavailable" | "OperationFailed";
+      cause: FailureChain;
+    };
+```
+
+A sandbox failure as a log line: its tag's host-owned facts, never its text.
+
+#### Parameters
+
+| Parameter | Type                                |
+| --------- | ----------------------------------- |
+| `failure` | [`SandboxFailure`](#sandboxfailure) |
+
+#### Returns
+
+\| \{ `line`: `number`; `column`: `number`; `errorClass?`: `undefined`;
+`limitMs?`: `undefined`; `capacity?`: `undefined`; `waitedMs?`: `undefined`;
+`by?`: `undefined`; `acknowledged?`: `undefined`; `elapsedMs?`: `undefined`;
+`exit?`: `undefined`; `errno?`: `undefined`; `size?`: `undefined`; `namespace?`:
+`undefined`; `operation?`: `undefined`; `kind?`: `undefined`; `cause?`:
+`undefined`; \} \| \{ `line?`: `undefined`; `column?`: `undefined`;
+`errorClass`: `string`; `limitMs?`: `undefined`; `capacity?`: `undefined`;
+`waitedMs?`: `undefined`; `by?`: `undefined`; `acknowledged?`: `undefined`;
+`elapsedMs?`: `undefined`; `exit?`: `undefined`; `errno?`: `undefined`; `size?`:
+`undefined`; `namespace?`: `undefined`; `operation?`: `undefined`; `kind?`:
+`undefined`; `cause?`: `undefined`; \} \| \{ `line?`: `undefined`; `column?`:
+`undefined`; `errorClass?`: `undefined`; `limitMs`: `number`; `elapsedMs`:
+`number`; `capacity?`: `undefined`; `waitedMs?`: `undefined`; `by?`:
+`undefined`; `acknowledged?`: `undefined`; `exit?`: `undefined`; `errno?`:
+`undefined`; `size?`: `undefined`; `namespace?`: `undefined`; `operation?`:
+`undefined`; `kind?`: `undefined`; `cause?`: `undefined`; \} \| \{ `line?`:
+`undefined`; `column?`: `undefined`; `errorClass?`: `undefined`; `limitMs?`:
+`undefined`; `capacity`: `number`; `waitedMs`: `number`; `by?`: `undefined`;
+`acknowledged?`: `undefined`; `elapsedMs?`: `undefined`; `exit?`: `undefined`;
+`errno?`: `undefined`; `size?`: `undefined`; `namespace?`: `undefined`;
+`operation?`: `undefined`; `kind?`: `undefined`; `cause?`: `undefined`; \} \| \{
+`line?`: `undefined`; `column?`: `undefined`; `errorClass?`: `undefined`;
+`limitMs?`: `undefined`; `capacity?`: `undefined`; `waitedMs?`: `undefined`;
+`by`: `"caller"` \| `"operator"`; `acknowledged`: `boolean` \| `undefined`;
+`elapsedMs?`: `undefined`; `exit?`: `undefined`; `errno?`: `undefined`; `size?`:
+`undefined`; `namespace?`: `undefined`; `operation?`: `undefined`; `kind?`:
+`undefined`; `cause?`: `undefined`; \} \| \{ `line?`: `undefined`; `column?`:
+`undefined`; `errorClass?`: `undefined`; `limitMs?`: `undefined`; `capacity?`:
+`undefined`; `waitedMs?`: `undefined`; `by?`: `undefined`; `acknowledged?`:
+`undefined`; `elapsedMs`: `number`; `errno`: `string` \| `undefined`; `cause`:
+`FailureChain`; `exit?`: `undefined`; `size?`: `undefined`; `namespace?`:
+`undefined`; `operation?`: `undefined`; `kind?`: `undefined`; \} \| \{ `line?`:
+`undefined`; `column?`: `undefined`; `errorClass?`: `undefined`; `limitMs?`:
+`undefined`; `capacity?`: `undefined`; `waitedMs?`: `undefined`; `by?`:
+`undefined`; `acknowledged?`: `undefined`; `elapsedMs?`: `undefined`; `exit`:
+`string` \| `number` \| `undefined`; `errno`: `string` \| `undefined`; `cause`:
+`FailureChain`; `size?`: `undefined`; `namespace?`: `undefined`; `operation?`:
+`undefined`; `kind?`: `undefined`; \} \| \{ `line?`: `undefined`; `column?`:
+`undefined`; `errorClass?`: `undefined`; `limitMs?`: `undefined`; `capacity?`:
+`undefined`; `waitedMs?`: `undefined`; `by?`: `undefined`; `acknowledged?`:
+`undefined`; `elapsedMs?`: `undefined`; `exit?`: `undefined`; `errno?`:
+`undefined`; `cause`: `FailureChain`; `size?`: `undefined`; `namespace?`:
+`undefined`; `operation?`: `undefined`; `kind?`: `undefined`; \} \| \{ `line?`:
+`undefined`; `column?`: `undefined`; `errorClass?`: `undefined`; `limitMs?`:
+`undefined`; `capacity?`: `undefined`; `waitedMs?`: `undefined`; `by?`:
+`undefined`; `acknowledged?`: `undefined`; `elapsedMs?`: `undefined`; `exit?`:
+`undefined`; `errno?`: `undefined`; `size`: `number`; `namespace?`: `undefined`;
+`operation?`: `undefined`; `kind?`: `undefined`; `cause?`: `undefined`; \} \| \{
+`line?`: `undefined`; `column?`: `undefined`; `errorClass?`: `undefined`;
+`limitMs?`: `undefined`; `capacity?`: `undefined`; `waitedMs?`: `undefined`;
+`by?`: `undefined`; `acknowledged?`: `undefined`; `elapsedMs?`: `undefined`;
+`exit?`: `undefined`; `errno?`: `undefined`; `size?`: `undefined`; `namespace?`:
+`undefined`; `operation?`: `undefined`; `kind?`: `undefined`; `cause?`:
+`undefined`; \} \| \{ `line?`: `undefined`; `column?`: `undefined`;
+`errorClass?`: `undefined`; `limitMs?`: `undefined`; `capacity?`: `undefined`;
+`waitedMs?`: `undefined`; `by?`: `undefined`; `acknowledged?`: `undefined`;
+`elapsedMs?`: `undefined`; `exit?`: `undefined`; `errno?`: `undefined`; `size?`:
+`undefined`; `namespace`: `string` \| `undefined`; `operation`: `string` \|
+`undefined`; `kind`: `"Files"` \| `"Forage"` \| `"InvalidInput"` \|
+`"Unavailable"` \| `"OperationFailed"`; `cause`: `FailureChain`; \}
+
+---
+
+### describeFailureChain()
+
+```ts
+function describeFailureChain(cause, depth?): FailureChain;
+```
+
+[describeFailureFacts](#) for an error and its nested causes, always located. It
+never throws: a getter on the error that throws (name, stack, message, cause)
+costs that one fact, not the answer its caller is giving or the facts read from
+the other properties.
+
+#### Parameters
+
+| Parameter | Type      |
+| --------- | --------- |
+| `cause`   | `unknown` |
+| `depth?`  | `number`  |
+
+#### Returns
+
+`FailureChain`

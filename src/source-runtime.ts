@@ -119,7 +119,8 @@ function acquireSourceIntoScope(
       ): Effect.Effect<void> =>
         Effect.tryPromise({
           try: () => acquired.release(),
-          catch: () => new MyceliumSourceError(source.id, "release"),
+          catch: (cause) =>
+            new MyceliumSourceError(source.id, "release", { cause }),
         }).pipe(
           Effect.catch((failure) =>
             Effect.sync(() => {
@@ -140,11 +141,15 @@ function acquireSourceIntoScope(
               )
               .then(
                 (acquired) => Exit.succeed(acquired),
-                () => Exit.fail(new MyceliumSourceError(source.id, "acquire")),
+                (cause: unknown) =>
+                  Exit.fail(
+                    new MyceliumSourceError(source.id, "acquire", { cause }),
+                  ),
               ),
           };
         },
-        catch: () => new MyceliumSourceError(source.id, "acquire"),
+        catch: (cause) =>
+          new MyceliumSourceError(source.id, "acquire", { cause }),
       });
       yield* Scope.addFinalizer(
         candidateScope,

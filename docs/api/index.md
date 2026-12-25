@@ -111,7 +111,11 @@ A capability source failed at its bounded host boundary.
 ##### Constructor
 
 ```ts
-new MyceliumSourceError(sourceId, phase): MyceliumSourceError;
+new MyceliumSourceError(
+   sourceId,
+   phase,
+   options?
+): MyceliumSourceError;
 ```
 
 ###### Parameters
@@ -120,6 +124,7 @@ new MyceliumSourceError(sourceId, phase): MyceliumSourceError;
 | ---------- | --------------------------------------------- | ------------------------------------------------------------------- |
 | `sourceId` | `string` \| `undefined`                       | Stable identity of the source, absent for whole-candidate failures. |
 | `phase`    | [`MyceliumSourcePhase`](#myceliumsourcephase) | Lifecycle phase that could not settle.                              |
+| `options?` | `ErrorOptions`                                | The source's own rejection, as `cause`, for the host's log.         |
 
 ###### Returns
 

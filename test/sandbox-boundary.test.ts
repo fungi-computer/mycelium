@@ -1,4 +1,4 @@
-import { describe, expect, expectTypeOf, it } from "vitest";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
 import * as Effect from "effect/Effect";
 import { z } from "zod";
 import type { SandboxBinding } from "../src/index.js";
@@ -30,6 +30,53 @@ async function transportedError(
 }
 
 describe("Codemode's safe failure envelope", () => {
+  it("records where an unrecognized failure came from under the ref the caller sees, never its text", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const cause = Object.assign(
+      new TypeError(
+        "no lease for /home/ada/private-path-canary sk-fake-canary",
+      ),
+      {
+        code: "E_LEASE",
+        content: "private-file-canary",
+        cause: new Error("private-nested-canary"),
+      },
+    );
+    const boundary = sandboxBindingBoundary({
+      workspace: { read: () => Promise.reject(cause) },
+    });
+    // The program may catch this and finish, so nothing later reports it.
+    const shown = await transportedError(boundary.bindings.workspace?.read);
+    const { ref } = z
+      .object({ ref: z.string() })
+      .parse(JSON.parse(shown.message));
+    const recorded = JSON.stringify(log.mock.calls);
+    log.mockRestore();
+    for (const expected of [
+      "sandbox_capability_failure",
+      ref,
+      "workspace",
+      "read",
+      "TypeError",
+      "E_LEASE",
+      "sandbox-boundary.test.ts",
+    ])
+      expect(recorded).toContain(expected);
+    expect(recorded).not.toContain("canary");
+  });
+
+  it("stops recording once a program has used up its failed calls", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const boundary = sandboxBindingBoundary({
+      workspace: { read: () => Promise.reject(new Error("no lease")) },
+    });
+    for (let call = 0; call < 140; call += 1)
+      await transportedError(boundary.bindings.workspace?.read);
+    const lines = log.mock.calls.length;
+    log.mockRestore();
+    expect(lines).toBe(128);
+  });
+
   it("treats malformed transport JSON as a refused provider failure", () => {
     const boundary = sandboxBindingBoundary({});
     expect(boundary.returnedFailure({ error: "{" })).toBeUndefined();

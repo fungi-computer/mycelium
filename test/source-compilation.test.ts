@@ -60,3 +60,20 @@ it("still validates supplied static modules before acquiring sources", async () 
     }),
   ).rejects.toMatchObject({ code: "invalid_definition" });
 });
+
+it("keeps a source's own rejection as the cause of its acquire failure", async () => {
+  const refused = new Error("connectors table is locked");
+  const runtime = await Mycelium.make({
+    sources: [{ id: "locked-source", acquire: () => Promise.reject(refused) }],
+    sandbox: directSandbox(() => Promise.resolve(null)),
+  });
+  try {
+    await expect(runtime.acquire()).rejects.toMatchObject({
+      sourceId: "locked-source",
+      phase: "acquire",
+      cause: refused,
+    });
+  } finally {
+    await runtime.close();
+  }
+});

@@ -1,5 +1,7 @@
 import { nanoid } from "@fungi.computer/cairn";
+import { describeFailureChain } from "@fungi.computer/puffball/failure-facts";
 import { ForageError } from "@fungi.computer/forage";
+import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { z } from "zod";
@@ -459,6 +461,22 @@ export type SandboxOperationBindings = Readonly<
 >;
 const maximumRecordedFailures = 128;
 
+/**
+ * A program may catch an unrecognized operation failure and finish normally,
+ * so this is the one place its cause is still known. It records the error's
+ * classes, code and throwing place, never its text.
+ */
+function recordUnknownFailure(
+  cause: unknown,
+  at: Readonly<{ ref: string; namespace: string; operation: string }>,
+): void {
+  Effect.runSync(
+    Effect.logError("sandbox_capability_failure").pipe(
+      Effect.annotateLogs({ ...at, cause: describeFailureChain(cause) }),
+    ),
+  );
+}
+
 /** One boundary owns RPC decoding, safe transport and invocation-scoped recovery. */
 export function sandboxBindingBoundary(
   bindings: SandboxOperationBindings,
@@ -473,20 +491,19 @@ export function sandboxBindingBoundary(
   returnedFailure: (value: SandboxValue) => SandboxFailure | undefined;
 }> {
   const failures = new Map<string, SandboxFailure>();
-  const capture = (failure: SandboxFailure): string => {
+  const capture = (failure: SandboxFailure, ref: string = nanoid()): string => {
     if (failures.size >= maximumRecordedFailures)
       throw new Error(
         "Too many failed capability calls; split this execute call",
       );
-    const ref = nanoid();
     const referenced = referenceSandboxFailure(failure, ref);
     failures.set(ref, referenced);
     return sandboxTransportMessage(referenced, ref);
   };
   // Store the original cause in this invocation before constructing the safe
   // guest carrier. It must never become an Error.cause exposed to the guest.
-  const captureError = (failure: SandboxFailure): Error =>
-    new Error(capture(failure));
+  const captureError = (failure: SandboxFailure, ref?: string): Error =>
+    new Error(capture(failure, ref));
   return Object.freeze({
     capture,
     bindings: Object.freeze(
@@ -504,9 +521,22 @@ export function sandboxBindingBoundary(
                   try {
                     return await invoke(sandboxBindingInput(input));
                   } catch (rawCause) {
-                    throw captureError(
-                      sandboxCapabilityFailure(rawCause, namespace, operation),
+                    const failure = sandboxCapabilityFailure(
+                      rawCause,
+                      namespace,
+                      operation,
                     );
+                    const ref = nanoid();
+                    // The carrier first: it refuses past the recorded limit,
+                    // which also bounds what one program can write to the log.
+                    const carrier = captureError(failure, ref);
+                    if (failure._tag === "Unknown")
+                      recordUnknownFailure(rawCause, {
+                        ref,
+                        namespace,
+                        operation,
+                      });
+                    throw carrier;
                   }
                 };
                 return [operation, call];

@@ -1,5 +1,29 @@
 # @fungi.computer/mycelium
 
+## 0.6.40
+
+### Patch Changes
+
+- Changes since 0.6.39:
+
+  - fix(mycelium): log a sandbox failure's class and place, never its text
+  - fix(mycelium): record the cause of a failed capability call the program
+    catches
+  - fix(mycelium): parse log facts with a schema and keep caught causes
+  - fix(mycelium): keep failure words and keys out of operator logs
+  - fix(agent): regenerate mycelium's API pages
+  - fix(agent): keep the cause when tools can't load
+  - fix(mycelium): complete the README install command and links
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/cairn@0.1.3
+  - @fungi.computer/forage@0.10.0
+  - @fungi.computer/mule@0.7.0
+  - @fungi.computer/puffball@0.29.0
+
 ## 0.6.39
 
 ### Patch Changes

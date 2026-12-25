@@ -40,11 +40,14 @@ export class MyceliumSourceError extends Error {
     readonly sourceId: string | undefined,
     /** Lifecycle phase that could not settle. */
     readonly phase: MyceliumSourcePhase,
+    /** The source's own rejection, as `cause`, for the host's log. */
+    options?: ErrorOptions,
   ) {
     super(
       sourceId === undefined
         ? `Capability source ${phase} failed`
         : `Capability source ${phase} failed: ${sourceId}`,
+      options,
     );
     this.name = "MyceliumSourceError";
   }
