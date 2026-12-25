@@ -1,5 +1,19 @@
 # @fungi.computer/mycelium
 
+## 0.6.39
+
+### Patch Changes
+
+- Changes since 0.6.38:
+
+  - fix(deps): update undici, the MCP server, Wrangler, semver and smol-toml
+
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/mule@0.6.0
+  - @fungi.computer/puffball@0.28.0
+  - @fungi.computer/forage@0.9.1
+
 ## 0.6.38
 
 ### Patch Changes
