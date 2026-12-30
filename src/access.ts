@@ -67,7 +67,12 @@ export type ConfirmRequest = Readonly<
 
 /** Why a call was refused before it ran. */
 export type AccessRefusalReason =
-  "not-granted" | "read-only" | "confirmation-unavailable" | "declined";
+  | "not-granted"
+  | "read-only"
+  | "confirmation-unavailable"
+  | "declined"
+  /** The host's own `hold` refused the call, with its sentence as the message. */
+  | "held";
 
 /** The ordinary result a refused call returns in place of running. */
 export type AccessRefusal = Readonly<{
@@ -103,6 +108,16 @@ export type AccessOptions = Readonly<{
   sessionGrants?: (context: AccessContext) => Grants;
   /** Refresh authority before a call and again after approval. Failure refuses execution. */
   beforeCall?: (signal: AbortSignal) => Promise<void>;
+  /**
+   * The host's last word on one call, asked after its grant and again after an
+   * approval, so a choice changed mid-run applies to the next call. Return a
+   * sentence a person can read to refuse the call with it; the run goes on.
+   * A thrown failure refuses the call.
+   */
+  hold?: (
+    call: Pick<AccessLabel, "module" | "operation"> & AccessContext,
+    signal: AbortSignal,
+  ) => Promise<string | undefined>;
   /** Require approval for every write, including operations without an explicit confirm label. */
   confirmWrites?: boolean;
   /** Ask a person to approve one call; resolve true to run it. */
@@ -163,6 +178,8 @@ function messageFor(
       return `${name} needs a person's approval, and no one can be asked here.`;
     case "declined":
       return `${name} was not approved.`;
+    case "held":
+      return `${name} was not run.`;
   }
 }
 
@@ -227,7 +244,7 @@ async function decide(
 ): Promise<AccessRefusal | undefined> {
   await options.beforeCall?.(signal);
   signal.throwIfAborted();
-  const granted = grantRefusal(options, context, label);
+  const granted = await currentRefusal(options, context, label, signal);
   if (granted !== undefined) return granted;
   if (
     !label.confirm &&
@@ -250,7 +267,30 @@ async function decide(
   await options.beforeCall?.(signal);
   signal.throwIfAborted();
   // A grant revoked while the person was deciding still applies.
-  return grantRefusal(options, context, label);
+  return currentRefusal(options, context, label, signal);
+}
+
+/** The refusal the current grant or the host's hold gives this label, if any. */
+async function currentRefusal(
+  options: AccessOptions,
+  context: AccessContext,
+  label: AccessLabel,
+  signal: AbortSignal,
+): Promise<AccessRefusal | undefined> {
+  const granted = grantRefusal(options, context, label);
+  if (granted !== undefined || options.hold === undefined) return granted;
+  const held = await options.hold(
+    {
+      sessionId: context.sessionId,
+      module: label.module,
+      operation: label.operation,
+    },
+    signal,
+  );
+  signal.throwIfAborted();
+  return held === undefined
+    ? undefined
+    : Object.freeze({ ...refusal("held", label), message: held });
 }
 
 /** The refusal the current grant gives this label, if any. */

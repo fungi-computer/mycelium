@@ -1,5 +1,13 @@
 # @fungi.computer/mycelium
 
+## 0.6.52
+
+### Patch Changes
+
+- Changes since 0.6.51:
+
+  - fix(oyster): hold outside work to its channel's choice at every call
+
 ## 0.6.51
 
 ### Patch Changes

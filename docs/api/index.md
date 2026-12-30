@@ -387,7 +387,11 @@ One call the host is asked to approve before it runs.
 
 ```ts
 type AccessRefusalReason =
-  "not-granted" | "read-only" | "confirmation-unavailable" | "declined";
+  | "not-granted"
+  | "read-only"
+  | "confirmation-unavailable"
+  | "declined"
+  | "held";
 ```
 
 Why a call was refused before it ran.
@@ -419,6 +423,7 @@ type AccessOptions = Readonly<{
   required?: readonly string[];
   sessionGrants?: (context) => Grants;
   beforeCall?: (signal) => Promise<void>;
+  hold?: (call, signal) => Promise<string | undefined>;
   confirmWrites?: boolean;
   confirm?: (request, signal) => Promise<boolean>;
   onRefused?: (refusal, context) => void;
