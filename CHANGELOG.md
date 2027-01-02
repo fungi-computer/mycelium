@@ -1,5 +1,14 @@
 # @fungi.computer/mycelium
 
+## 0.6.57
+
+### Patch Changes
+
+- Changes since 0.6.56:
+
+  - fix(agents): keep owner patch tools out of stranger prompts
+  - fix(agents): let Computer programs write their files
+
 ## 0.6.56
 
 ### Patch Changes

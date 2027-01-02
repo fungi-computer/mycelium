@@ -282,12 +282,19 @@ it("leases one ordinary Mule execute tool", async () => {
   expect(result.descriptor.description).toContain(
     "Never shadow injected module names with local bindings.",
   );
+  expect(result.descriptor.description).toContain(
+    "For text you write or edit yourself, prefer Files operations when available.",
+  );
+  expect(result.descriptor.description).not.toContain("apply_patch");
+  expect(result.descriptor.description).toContain(
+    "Programs you run on a Computer, including git clone, builds, ffmpeg, scripts and touch, may create and change files normally under the permissions and approvals for those commands.",
+  );
   expect(result).toEqual({
     descriptor: {
       name: "execute",
       description:
         "Inside execute, call forage.search, forage.list or forage.describe to discover operations and inspect their inputs. forage is available only there, not as a separate tool. " +
-        'Run async JavaScript in the sandbox. Each call is a fresh sandbox, not a REPL: nothing survives between calls, so redefine helpers or persist state to a file. Never shadow injected module names with local bindings. Find operations with await forage.search({ query }) using one short keyword such as read or shell, or page them all with forage.list({limit:50}), optionally by namespace, until nextCursor is null. Inspect input with await forage.describe({ path }) before calling; describe known paths directly. Call an operation as await env.<path>({ ... }) with the exact dotted path, for example await env.computers.local.exec({ command: "pwd" }); a bare computers.local.exec is not defined. Put multiline shell commands in a template literal. Code is JavaScript first, so double each backslash the shell needs (`\\\\(` passes `\\(`; `\\(` becomes `(`). For file edits, prefer Files operations when available. Explicitly return the final value. Before treating a shell or process result as success, check status, exitCode and stderr.',
+        'Run async JavaScript in the sandbox. Each call is a fresh sandbox, not a REPL: nothing survives between calls, so redefine helpers or persist state to a file. Never shadow injected module names with local bindings. Find operations with await forage.search({ query }) using one short keyword such as read or shell, or page them all with forage.list({limit:50}), optionally by namespace, until nextCursor is null. Inspect input with await forage.describe({ path }) before calling; describe known paths directly. Call an operation as await env.<path>({ ... }) with the exact dotted path, for example await env.computers.local.exec({ command: "pwd" }); a bare computers.local.exec is not defined. Put multiline shell commands in a template literal. Code is JavaScript first, so double each backslash the shell needs (`\\\\(` passes `\\(`; `\\(` becomes `(`). For text you write or edit yourself, prefer Files operations when available. Programs you run on a Computer, including git clone, builds, ffmpeg, scripts and touch, may create and change files normally under the permissions and approvals for those commands. Explicitly return the final value. Before treating a shell or process result as success, check status, exitCode and stderr.',
       parameters: {
         type: "object",
         properties: { code: { type: "string" } },
